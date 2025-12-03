@@ -1,0 +1,347 @@
+{
+  "name": "My workflow",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "a2176769-c4c0-4552-aa28-3e75a8503404",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        -800,
+        764
+      ],
+      "id": "87507755-d75a-4af6-b5f0-15dc7e6fb634",
+      "name": "Webhook",
+      "webhookId": "a2176769-c4c0-4552-aa28-3e75a8503404"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Analyze this message for security risk.\n\nMessage from user:\n{{ $json.body.chatInput }}\n\nDetermine if this message contains:\n- Phishing attempts\n- Malicious links\n- Suspicious requests for sensitive information\n- Social engineering tactics\n- Any security threats\n\nIf ANY of these are present, set risk_level to \"High\".",
+        "hasOutputParser": true,
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3,
+      "position": [
+        -576,
+        764
+      ],
+      "id": "4ad300d6-fba8-441b-b5d5-d374f52da4f1",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        -568,
+        988
+      ],
+      "id": "52e79050-e1da-418c-a038-de5737c6b8c6",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "UnLMfdhNMzYoUN9R",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": false,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "5de3183a-20e2-4809-88e2-223810138fd9",
+              "leftValue": "={{ $json['output']['risk_level'] }}",
+              "rightValue": "High",
+              "operator": {
+                "type": "string",
+                "operation": "contains"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -224,
+        764
+      ],
+      "id": "3f83325a-430d-4935-8ae3-468f2b888c01",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Draft a professional email alert about a security threat.\n\nContext:\n- Risk level: {{ $('AI Agent').item.json.output.risk_level }}\n- Security findings: {{ $('AI Agent').item.json.output.findings }}\n- Original message: {{ $('Webhook').item.json.body.chatInput }}\n\nInstructions:\n- Explain clearly that a HIGH security risk has been detected\n- Use a business-professional tone\n- Include the key findings from the analysis\n- Provide clear recommendations on what action should be taken\n- Do NOT mention AI or automation systems\n- Begin with a greeting and end with a polite closing",
+        "hasOutputParser": true,
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3,
+      "position": [
+        0,
+        512
+      ],
+      "id": "942f718a-9f3f-43f7-b1c3-aca9fffd6697",
+      "name": "AI Agent1"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        72,
+        736
+      ],
+      "id": "001a5bee-5a37-427e-b2a2-15a7f559ad56",
+      "name": "Google Gemini Chat Model1",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "UnLMfdhNMzYoUN9R",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "rishi.ravi9917@gmail.com",
+        "subject": "High Risk Alert: Immediate Attention Required",
+        "message": "={{$json[\"output\"]}}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        352,
+        616
+      ],
+      "id": "f30465eb-1cbc-4111-8d14-42585511a9d9",
+      "name": "Send a message",
+      "webhookId": "bc6cbff0-120c-43be-b3ac-dd20b40de74e",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "pVr7zemosOIStfbx",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "respondWith": "text",
+        "responseBody": "={\n  \"status\": \"email_sent\",\n  \"risk\": \"High\"\n}\n",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        800,
+        616
+      ],
+      "id": "281cc75f-6e4a-4fd9-a12f-84c2eb8cc998",
+      "name": "Respond to Webhook"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "46d8e5e0-2397-4576-b61d-a8895a1c54e2",
+              "name": "final_answer",
+              "value": "={{ $('AI Agent').item.json.output }}",
+              "type": "string"
+            },
+            {
+              "id": "412c9036-71b5-46fc-afbb-98e5ed995d5d",
+              "name": "email_body",
+              "value": "={{ $('AI Agent1').item.json.output }}",
+              "type": "string"
+            },
+            {
+              "id": "62b8e463-27f2-4c94-ab35-b1897d645368",
+              "name": "automation_status",
+              "value": "SENT",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        576,
+        616
+      ],
+      "id": "1d6054e6-a114-4b9a-a844-6b7da03eaf2f",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "respondWith": "text",
+        "responseBody": "={\n  \"status\": \"safe\",\n  \"risk\": \"Low\"\n}\n",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        64,
+        912
+      ],
+      "id": "789740c2-0ee7-4d82-b367-e25de81fac59",
+      "name": "Respond to Webhook1"
+    },
+    {
+      "parameters": {
+        "schemaType": "manual",
+        "inputSchema": "{\n  \"risk_level\": \"string\",\n  \"reason\": \"string\"\n}\n"
+      },
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        -440,
+        988
+      ],
+      "id": "49c2211e-e18f-4bea-b677-340e78d83c8a",
+      "name": "Structured Output Parser"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "AI Agent1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond to Webhook1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model1": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent1",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent1": {
+      "main": [
+        [
+          {
+            "node": "Send a message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send a message": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structured Output Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "050e0996-ae59-4af5-a610-0591762f872d",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "071af93507354a8e317548bcdeb22926d682d74950b32073d17f699486d72b91"
+  },
+  "id": "XDtmQoJpcyvI8dlb",
+  "tags": []
+}
